@@ -207,6 +207,35 @@ static int cmd_solve(const Args& a) {
     return 0;
 }
 
+// Every step of a solve as a grey frame on stdout, starting from the random mask.
+// Shows the first picture, at the exposure the solver scores it with.
+static int cmd_learn(const Args& a) {
+    Problem p = problem_from(a, 1);
+    auto e = make_fused(p);
+    auto v = make_viewer(p);
+    e->set_phase(random_phase(p.n, a.seed));
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    const int w = a.width ? a.width : 1920, h = a.height ? a.height : 1080;
+    Buf<float> I((size_t)p.n * p.n);
+    Buf<uint8_t> dev((size_t)w * h);
+    std::vector<uint8_t> px(dev.n);
+    for (int i = 0; i < a.iters; i++) {
+        v->load(e->phase_device(), p.levels);
+        v->intensity(p.z[0], I);
+        Adam ad;
+        ad.lr = cosine((float)a.lr, i, a.iters);
+        e->step(ad);  // leaves the sums of the mask it started from
+        v->picture(I, expose(e->sums()[0], p), w, h, 1, 0, 0, dev);
+        CU(cudaMemcpy(px.data(), dev, dev.bytes(), cudaMemcpyDeviceToHost));
+        if (fwrite(px.data(), 1, px.size(), stdout) != px.size()) return 1;
+    }
+    fflush(stdout);
+    e->gradient();
+    return save_holo(a.pos[0], pack(*e, p)) ? 0 : 1;
+}
+
 static double rel(const std::vector<float>& a, const std::vector<double>& b) {
     double num = 0, den = 0;
     for (size_t i = 0; i < a.size(); i++) { double d = a[i] - b[i]; num += d * d; den += b[i] * b[i]; }
@@ -452,6 +481,7 @@ static int usage() {
         "      --n 512|1024|2048|4096  --iters 400  --lr 0.5  --light 20 (%% of the light each picture must use)\n"
         "      --pitch 2 (um)  --lambda 520 (nm)  --levels 8 (etch steps, default continuous)  --wide (16:9)\n"
         "shero live   out.holo pic.png@20 ...              the same, in a window, while it solves\n"
+        "shero learn  out.holo pic.png@40 --lr 0.05        every step of the solve as grey frames on stdout\n"
         "shero show   file.holo                            drag the screen away from the mask\n"
         "shero frame  file.holo 40 out.png                 what the screen shows at 40 mm\n"
         "shero sweep  file.holo                            distances on stdin, grey frames on stdout\n"
@@ -472,6 +502,7 @@ int main(int argc, char** argv) {
     if (cmd == "bench") return cmd_bench(a);
     if (a.pos.empty()) return usage();
     if (cmd == "solve") return cmd_solve(a);
+    if (cmd == "learn") return cmd_learn(a);
     if (cmd == "sweep" || cmd == "frame" || cmd == "dump") return cmd_frames(cmd, a);
     if (cmd == "export") return cmd_export(a);
     if (cmd == "fly") return cmd_fly(a);
