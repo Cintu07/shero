@@ -126,5 +126,5 @@ bool load_target(const std::string& path, int n, std::vector<uint8_t>& out);
 bool write_png(const std::string& path, int w, int h, int comp, const uint8_t* px);
 
 // Films the light from any side. Camera moves on stdin, 8 bit grey frames on stdout.
-int run_fly(const Holo& h, Viewer& v, const std::function<double(double)>& exposure, int w, int hgt, int spp);
+int run_fly(const Holo& h, Viewer& v, const std::function<double(double)>& exposure, int w, int hgt, int spp, bool wide);
 int run_window(Holo& h, Engine* live, const Problem* p, int iters, float lr);

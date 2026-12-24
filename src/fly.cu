@@ -15,7 +15,7 @@
 
 namespace {
 
-constexpr int FOG = 512, SLICES = 384, MAXK = 32;
+constexpr int SLICES = 512, MAXK = 32;
 constexpr float FOG_TOP = 4.f;  // brightest amplitude the 8 bit fog can hold
 
 struct V { float x, y, z; };
@@ -38,6 +38,7 @@ struct Shot {
 struct Scene {
     int K, w, h;
     float half, tall, ground, depth;    // half width of the glass, half height of the picture, floor height, fog length
+    float top;                          // fog ceiling
     float z[MAXK], s2[MAXK], ss2;       // exposure squared
     cudaTextureObject_t fine[MAXK], small[MAXK], screen, screen_small, fog, phase, phase_small;
 };
@@ -87,7 +88,7 @@ __device__ float trace(const Scene& c, const Shot& s, V o, V d, float far, float
     if (s.fog > 0) {
         // Where the ray is inside the beam's box.
         float a = 0, b = far;
-        const float lo[3] = {-c.half, c.ground, 0}, hi[3] = {c.half, c.half, c.depth};
+        const float lo[3] = {-c.half, c.ground, 0}, hi[3] = {c.half, c.top, c.depth};
         const float oo[3] = {o.x, o.y, o.z}, dd[3] = {d.x, d.y, d.z};
         for (int i = 0; i < 3; i++) {
             const float q = 1.f / (fabsf(dd[i]) < 1e-7f ? 1e-7f : dd[i]);
@@ -152,12 +153,13 @@ __global__ void k_shrink(const float* I, int n, int by, float* out) {
     out[(size_t)y * m + x] = a / (by * by);
 }
 
-__global__ void k_fog(const float* I, int n, uint8_t* out) {
-    const int by = n / FOG, x = blockIdx.x * blockDim.x + threadIdx.x, y = blockIdx.y * blockDim.y + threadIdx.y;
+__global__ void k_fog(const float* I, int n, int m, uint8_t* out) {
+    const int by = n / m, x = blockIdx.x * blockDim.x + threadIdx.x, y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= m || y >= m) return;
     float a = 0;
     for (int j = 0; j < by; j++)
         for (int i = 0; i < by; i++) a += I[(size_t)(y * by + j) * n + x * by + i];
-    out[y * FOG + x] = (uint8_t)(255 * fminf(1.f, sqrtf(a / (by * by)) / FOG_TOP) + .5f);
+    out[y * m + x] = (uint8_t)(255 * fminf(1.f, sqrtf(a / (by * by)) / FOG_TOP) + .5f);
 }
 
 __global__ void k_phase(const float* phi, int n, float* out) {
@@ -194,8 +196,8 @@ struct Picture {
 
 }  // namespace
 
-int run_fly(const Holo& h, Viewer& v, const std::function<double(double)>& exposure, int w, int hgt, int spp) {
-    const int n = h.n, K = (int)h.z.size(), by = 4;
+int run_fly(const Holo& h, Viewer& v, const std::function<double(double)>& exposure, int w, int hgt, int spp, bool wide) {
+    const int n = h.n, K = (int)h.z.size(), by = 4, FOG = std::min(n, 1024);
     if (K > MAXK) { fprintf(stderr, "fly takes at most %d pictures\n", MAXK); return 2; }
     Buf<float> phi(h.phi.size()), I(h.phi.size()), tiny((size_t)(n / by) * (n / by));
     CU(cudaMemcpy(phi, h.phi.data(), phi.bytes(), cudaMemcpyHostToDevice));
@@ -206,6 +208,7 @@ int run_fly(const Holo& h, Viewer& v, const std::function<double(double)>& expos
     c.half = (float)(.5 * n * h.pitch);
     c.tall = c.half * 9 / 16;
     c.ground = -c.tall * .965f;
+    c.top = wide ? c.tall : c.half;
     c.depth = (float)(*std::max_element(h.z.begin(), h.z.end()) * 1.06);
 
     std::vector<std::unique_ptr<Picture>> keep;
@@ -242,7 +245,7 @@ int run_fly(const Holo& h, Viewer& v, const std::function<double(double)>& expos
         Buf<uint8_t> slice((size_t)FOG * FOG);
         for (int i = 0; i < SLICES; i++) {
             v.intensity((i + .5) / SLICES * c.depth, I);
-            over(k_fog, FOG, FOG, (const float*)I.p, n, slice.p);
+            over(k_fog, FOG, FOG, (const float*)I.p, n, FOG, slice.p);
             cudaMemcpy3DParms p{};
             p.srcPtr = make_cudaPitchedPtr(slice.p, FOG, FOG, FOG);
             p.dstArray = vol;

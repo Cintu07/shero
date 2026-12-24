@@ -413,7 +413,7 @@ static int cmd_frames(const std::string& cmd, const Args& a) {
 static int cmd_fly(const Args& a) {
     Holo h = need(a.pos[0]);
     auto v = make_viewer(shell_of(h));
-    return run_fly(h, *v, [&](double z) { return exposure(h, z); }, a.width ? a.width : 1920, a.height ? a.height : 1080, a.size ? a.size : 32);
+    return run_fly(h, *v, [&](double z) { return exposure(h, z); }, a.width ? a.width : 1920, a.height ? a.height : 1080, a.size ? a.size : 32, a.wide);
 }
 
 // The mask as a picture, and as a height map in nanometres for fused silica.
@@ -456,6 +456,7 @@ static int usage() {
         "shero frame  file.holo 40 out.png                 what the screen shows at 40 mm\n"
         "shero sweep  file.holo                            distances on stdin, grey frames on stdout\n"
         "shero fly    file.holo --width 1920 --height 1080 the light seen from any side, see tools/launch.py\n"
+        "                                                  --wide keeps the fog inside the 16:9 picture\n"
         "shero dump   file.holo 40 out.f32                 raw intensities\n"
         "shero export file.holo prefix                     phase png and etch depth map\n"
         "shero verify [--quick] [--n 512]                  check gradients against float64\n"
