@@ -8,6 +8,8 @@ shero is the cuda program that solves for that mask. you give it pictures and di
 
 it is a simulation. i have not made the glass yet.
 
+i wrote about [how it works and what went wrong](https://cintu07.github.io/posts/shero/).
+
 ![the horse on a screen, as the screen moves through the eleven galloping pictures](docs/gallop.gif)
 
 ## try it
