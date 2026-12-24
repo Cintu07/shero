@@ -54,7 +54,9 @@ struct Problem {
     double light = 0.2;                        // share of the light each picture must use
     int rows = 0;                              // middle rows that count, 0 = all of them
     std::vector<double> z;                     // one distance per plane
+    std::vector<double> weight;                // how much each plane counts, empty = all the same
     std::vector<std::vector<uint8_t>> target;  // n*n amplitude, 255 = full
+    double weight_of(int k) const { return weight.empty() ? 1 : weight[k]; }
     int planes() const { return (int)z.size(); }
     int height() const { return rows ? rows : n; }
     int first_row() const { return (n - height()) / 2; }

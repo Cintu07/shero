@@ -168,7 +168,7 @@ struct Solver {
             CU(cudaMemcpy(tgt + (size_t)i * n * n, p.target[i].data(), (size_t)n * n, cudaMemcpyHostToDevice));
             double aa = 0;
             for (uint8_t a : p.target[i]) aa += (a / 255.0) * (a / 255.0);
-            weight.push_back(1.0 / (aa > 0 ? aa : 1));
+            weight.push_back(p.weight_of(i) / (aa > 0 ? aa : 1));
         }
         acc.zero();
     }

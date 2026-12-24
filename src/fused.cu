@@ -288,7 +288,7 @@ struct Fused : Engine {
             pl.push_back(make_plane(p.z[k], p.lambda, M * p.pitch));
             double aa = 0;
             for (uint8_t a : p.target[k]) aa += (a / 255.0) * (a / 255.0);
-            weight.push_back((float)(1.0 / (aa > 0 ? aa : 1)));
+            weight.push_back((float)(p.weight_of(k) / (aa > 0 ? aa : 1)));
         }
         CU(cudaStreamCreate(&gpu));
         CU(cudaStreamCreate(&copy));

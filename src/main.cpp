@@ -86,7 +86,11 @@ static Problem problem_from(const Args& a, size_t first) {
         size_t at = a.pos[i].rfind('@');
         double z = at == std::string::npos ? 0 : atof(a.pos[i].c_str() + at + 1);
         if (z <= 0) { fprintf(stderr, "%s: write it as picture.png@distance_in_mm\n", a.pos[i].c_str()); exit(2); }
+        size_t star = a.pos[i].find('*', at);
+        double w = star == std::string::npos ? 1 : atof(a.pos[i].c_str() + star + 1);
+        if (w <= 0) { fprintf(stderr, "%s: the weight after * must be above 0\n", a.pos[i].c_str()); exit(2); }
         p.z.push_back(z);
+        p.weight.push_back(w);
         p.target.emplace_back();
         if (!load_target(a.pos[i].substr(0, at), a.n, p.target.back())) exit(1);
     }
@@ -257,6 +261,7 @@ static int cmd_verify(const Args& a) {
             if (n == 4096 && K != 2) continue;  // float64 at 8192 x 8192 fills the card
             Problem p = synthetic(n, K, a.pitch);
             if (K == 2) p.rows = n / 16 * 9;
+            if (K == 5) p.weight = {1, 3, 1, .5, 8};
             auto phi = random_phase(n, 7);
             std::vector<double> dphi(phi.begin(), phi.end()), scale;
             for (int k = 0; k < K; k++) scale.push_back(0.4 + 0.1 * k);
@@ -480,6 +485,7 @@ static int usage() {
         "shero solve  out.holo pic.png@20 pic.png@40 ...   solve one mask for all of them (mm)\n"
         "      --n 512|1024|2048|4096  --iters 400  --lr 0.5  --light 20 (%% of the light each picture must use)\n"
         "      --pitch 2 (um)  --lambda 520 (nm)  --levels 8 (etch steps, default continuous)  --wide (16:9)\n"
+        "      pic.png@40*8 makes that picture count 8 times as much, for one the solver leaves black\n"
         "shero live   out.holo pic.png@20 ...              the same, in a window, while it solves\n"
         "shero learn  out.holo pic.png@40 --lr 0.05        every step of the solve as grey frames on stdout\n"
         "shero show   file.holo                            drag the screen away from the mask\n"
