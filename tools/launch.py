@@ -8,15 +8,14 @@ One take. It starts on a screen in front of the mask, then the camera leaves the
 and the other distances are lit too. `shero fly` does the light and the camera.
 """
 import argparse
-import subprocess
-import threading
 
 import numpy as np
 from PIL import Image
 from scipy.interpolate import PchipInterpolator
 
 import doc
-from film import EXE, ROOT, read_holo
+from doc import Take, ease
+from film import ROOT, read_holo
 
 FPS = doc.FPS
 HOLO = ROOT / "out/horse.holo"
@@ -38,11 +37,6 @@ KEYS = [
     (25.6,  (14, 3.4, 142),      (0, .3, 30),     28, 118,  .12),
     (END,   (6.5, 1.3, 40),      (0, .5, 0),      24, 41,   .06),
 ]
-
-
-def ease(t, a, b):
-    u = np.clip((t - a) / (b - a), 0, 1)
-    return u * u * u * (u * (6 * u - 15) + 10)
 
 
 T = [k[0] for k in KEYS]
@@ -96,23 +90,6 @@ def line(i):
     return " ".join(f"{v:.6f}" for v in nums)
 
 
-class Take:
-    captions = ()
-
-    def __init__(self, frames, w=doc.W, h=doc.H, samples=40):
-        self.lines, self.w, self.h, self.samples = [line(i) for i in frames], w, h, samples
-
-    def frames(self):
-        p = subprocess.Popen([str(EXE), "fly", str(HOLO), "--width", str(self.w), "--height", str(self.h), "--size", str(self.samples)],
-                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        threading.Thread(target=lambda: (p.stdin.write(("\n".join(self.lines) + "\n").encode()), p.stdin.close()), daemon=True).start()
-        for _ in self.lines:
-            buf = p.stdout.read(self.w * self.h)
-            assert len(buf) == self.w * self.h, "shero stopped early"
-            yield np.frombuffer(buf, np.uint8).reshape(self.h, self.w)
-        p.wait()
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -121,10 +98,10 @@ if __name__ == "__main__":
     total = round((END + 2.3) * FPS)
     if a.sheet:
         pal = (255 * np.stack(doc.ramp(), 1)).astype(np.uint8)
-        got = [pal[f] for f in Take(range(12, total, 22), 640, 360, 48).frames()]
+        got = [pal[f] for f in Take(HOLO, map(line, range(12, total, 22)), 640, 360, 48).frames()]
         got += [np.zeros_like(got[0])] * (-len(got) % 4)
         Image.fromarray(np.vstack([np.hstack(got[i : i + 4]) for i in range(0, len(got), 4)])).save(a.out)
     else:
-        doc.render([Take(range(total))], a.out)
+        doc.render([Take(HOLO, map(line, range(total)))], a.out)
         for f in (ROOT / "out").glob(f"_ramp{doc.os.getpid()}.cube"):
             f.unlink()

@@ -47,6 +47,25 @@ the python tools need numpy, scipy and pillow, and the films need ffmpeg with nv
 
 in one of them the mask is broken. with 53% of the glass left, the eye at 130 mm is still clear. with 9% you can make out the whole eye, but it is rough.
 
+## more films
+
+`tools/scenery.py` draws the pictures for four more masks and `tools/reels.py` films them. the top of `scenery.py` says where the moon maps and the wave print come from, both public domain. the smoke is simulated with torch on the cpu.
+
+```
+python tools/scenery.py moon moon_color.tif moon_dem.tif
+python tools/scenery.py wave wave.jpg
+python tools/scenery.py forest
+python tools/scenery.py smoke
+build\shero solve out/moon.holo art/moon/00.png@40 art/moon/01.png@62 art/moon/02.png@84 art/moon/03.png@106 art/moon/04.png@128 art/moon/05.png@150 art/moon/06.png@172 --n 4096 --wide --lambda 638 --light 8 --iters 400
+build\shero solve out/forest.holo art/forest/00.png@34 art/forest/01.png@47 art/forest/02.png@60 art/forest/03.png@73 art/forest/04.png@86 art/forest/05.png@99 art/forest/06.png@112 art/forest/07.png@125 --n 4096 --wide --lambda 638 --light 3.5 --iters 300
+build\shero solve out/smoke.holo art/smoke/00.png@40 art/smoke/01.png@41.5 art/smoke/02.png@43 art/smoke/03.png@44.5 art/smoke/04.png@46 art/smoke/05.png@47.5 art/smoke/06.png@49 art/smoke/07.png@50.5 art/smoke/08.png@52 art/smoke/09.png@53.5 art/smoke/10.png@55 art/smoke/11.png@56.5 art/smoke/12.png@58 art/smoke/13.png@59.5 art/smoke/14.png@61 art/smoke/15.png@62.5 art/smoke/16.png@64 art/smoke/17.png@65.5 art/smoke/18.png@67 art/smoke/19.png@68.5 art/smoke/20.png@70 art/smoke/21.png@71.5 art/smoke/22.png@73 art/smoke/23.png@74.5 --n 4096 --wide --lambda 638 --light 9 --iters 220
+python tools/reels.py moon out/moon.mp4
+```
+
+the other names are `forest`, `smoke` and `wave`. `wave` does its own solve with `shero learn`, which writes every step as a frame, so the film starts at random glass.
+
+a full moon behind the forest did not work. it covers little of its picture, so the solver left it black and still scored 17 db there. in the moon film, 13 phases tore each other's edges and 7 of them 22 mm apart did not.
+
 ## printing one
 
 the masks above need etched glass. `tools/card.py` makes a simpler hologram that a laser printer can put on clear film.

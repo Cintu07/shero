@@ -130,6 +130,29 @@ class Shot:
         p.wait()
 
 
+def ease(t, a, b):
+    u = np.clip((t - a) / (b - a), 0, 1)
+    return u * u * u * (u * (6 * u - 15) + 10)
+
+
+class Take:
+    """A shot from a camera that can go anywhere. Each line is one frame for `shero fly`."""
+    captions = ()
+
+    def __init__(self, holo, lines, w=W, h=H, samples=40, wide=False):
+        self.lines, self.w, self.h = list(lines), w, h
+        self.cmd = [str(EXE), "fly", str(holo), "--width", str(w), "--height", str(h), "--size", str(samples)] + ["--wide"] * wide
+
+    def frames(self):
+        p = subprocess.Popen(self.cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        threading.Thread(target=lambda: (p.stdin.write(("\n".join(self.lines) + "\n").encode()), p.stdin.close()), daemon=True).start()
+        for _ in self.lines:
+            buf = p.stdout.read(self.w * self.h)
+            assert len(buf) == self.w * self.h, "shero stopped early"
+            yield np.frombuffer(buf, np.uint8).reshape(self.h, self.w)
+        p.wait()
+
+
 def broken(src, dst, keep, gap=16, seed=4, pieces=26):
     """Copy a mask with pieces knocked out of it. Returns the share left.
 
