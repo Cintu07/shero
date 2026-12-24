@@ -6,6 +6,7 @@
 #include "common.h"
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <unordered_map>
 
 size_t DeviceMem::live = 0, DeviceMem::peak = 0;
@@ -28,6 +29,8 @@ void DeviceMem::release(void* p) {
 static const char MAGIC[8] = {'S', 'H', 'E', 'R', 'O', '0', '0', '1'};
 
 bool save_holo(const std::string& path, const Holo& h) {
+    std::error_code ec;  // a missing folder is made, any other trouble shows up in fopen
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
     FILE* f = fopen(path.c_str(), "wb");
     if (!f) return false;
     int32_t head[3] = {h.n, h.levels, (int32_t)h.z.size()};

@@ -186,6 +186,7 @@ class Sheet:
         x = len(out)
         out += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % a for a in at)
         out += b"trailer << /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % x
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_bytes(out)
 
 
