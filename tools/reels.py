@@ -108,6 +108,45 @@ class Forest(Reel):
         return 0.
 
 
+class Street(Reel):
+    """A walk down the middle of a place, with something at the end of it."""
+    fog, window = .0010, True
+    tone, last = .85, 1.1                              # light on the sheets, and on the one at the end
+
+    def lit(self, t, eye):
+        far = np.arange(self.k)[::-1]
+        on = np.array([ease(t, .16 * f, 1.8 + .16 * f) for f in far])
+        return self.passing(np.where(far == 0, self.last, self.tone) * on, eye, 6)
+
+    def glass(self, t):
+        return 0.
+
+
+class Gates(Street):
+    """Under the shrine gates, and out of the last one to the moon."""
+
+    def keys(self):
+        return [(0, (0, -1.2, 9), (0, -.2, 80), 36, 30, .03), (5, (-.35, -1.45, 44), (.05, -.4, 110), 36, 26, .04), (10, (.35, -1.55, 80), (0, -.45, 130), 38, 28, .04),
+                (14, (.1, -1.6, 104), (0, -.35, 160), 42, 45, .03), (18, (0, -1.6, 134), (0, -.45, 160), 40, 26, .02), (21, (0, -1.65, 146), (0, -.55, 160), 38, 14, .01)]
+
+
+class Cathedral(Street):
+    """Up the nave to the round window."""
+
+    def keys(self):
+        return [(0, (.3, -.2, 9), (0, .1, 80), 34, 30, .03), (5, (-.5, -.9, 44), (.05, 0, 110), 34, 26, .04), (10, (.35, -1.4, 80), (0, .1, 130), 34, 28, .04),
+                (14, (.05, -1.6, 104), (0, .2, 160), 38, 45, .03), (18, (0, -1.7, 134), (0, 0, 160), 37, 26, .02), (21, (0, -1.7, 145.5), (0, -.1, 160), 36, 14.5, .01)]
+
+
+class City(Street):
+    """Down a wet street to someone waiting, with a tower far behind."""
+    tone, last = 1.15, 1.6
+
+    def keys(self):
+        return [(0, (.2, -.9, 9), (0, 0, 80), 36, 30, .03), (5, (.5, -1.4, 38), (.1, -.3, 107), 36, 26, .04), (10, (.05, -1.6, 62), (0, -.4, 112), 38, 28, .04),
+                (14.5, (.1, -1.75, 76), (-.25, -.4, 110), 40, 24, .03), (19, (.15, -1.85, 84), (-.4, -.25, 108), 38, 16, .02)]
+
+
 class Smoke(Reel):
     """One screen moves back and the plume climbs. Then every moment of it at once."""
     fog = .0016
@@ -164,7 +203,7 @@ class Learn:
         assert p.wait() == 0
 
 
-REELS = {"moon": Moon, "forest": Forest, "smoke": Smoke}
+REELS = {"moon": Moon, "forest": Forest, "smoke": Smoke, "gates": Gates, "cathedral": Cathedral, "city": City}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

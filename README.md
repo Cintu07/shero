@@ -49,22 +49,28 @@ in one of them the mask is broken. with 53% of the glass left, the eye at 130 mm
 
 ## more films
 
-`tools/scenery.py` draws the pictures for four more masks and `tools/reels.py` films them. the top of `scenery.py` says where the moon maps and the wave print come from, both public domain. the smoke is simulated with torch on the cpu.
+`tools/scenery.py` draws the pictures for seven more masks and `tools/reels.py` films them. the top of `scenery.py` says where the moon maps and the wave print come from, both public domain. the smoke is simulated with torch on the cpu.
 
 ```
 python tools/scenery.py moon moon_color.tif moon_dem.tif
 python tools/scenery.py wave wave.jpg
 python tools/scenery.py forest
 python tools/scenery.py smoke
+python tools/scenery.py gates
+python tools/scenery.py cathedral
+python tools/scenery.py city
 build\shero solve out/moon.holo art/moon/00.png@40 art/moon/01.png@62 art/moon/02.png@84 art/moon/03.png@106 art/moon/04.png@128 art/moon/05.png@150 art/moon/06.png@172 --n 4096 --wide --lambda 638 --light 8 --iters 400
 build\shero solve out/forest.holo art/forest/00.png@34 art/forest/01.png@47 art/forest/02.png@60 art/forest/03.png@73 art/forest/04.png@86 art/forest/05.png@99 art/forest/06.png@112 art/forest/07.png@125 --n 4096 --wide --lambda 638 --light 3.5 --iters 300
 build\shero solve out/smoke.holo art/smoke/00.png@40 art/smoke/01.png@41.5 art/smoke/02.png@43 art/smoke/03.png@44.5 art/smoke/04.png@46 art/smoke/05.png@47.5 art/smoke/06.png@49 art/smoke/07.png@50.5 art/smoke/08.png@52 art/smoke/09.png@53.5 art/smoke/10.png@55 art/smoke/11.png@56.5 art/smoke/12.png@58 art/smoke/13.png@59.5 art/smoke/14.png@61 art/smoke/15.png@62.5 art/smoke/16.png@64 art/smoke/17.png@65.5 art/smoke/18.png@67 art/smoke/19.png@68.5 art/smoke/20.png@70 art/smoke/21.png@71.5 art/smoke/22.png@73 art/smoke/23.png@74.5 --n 4096 --wide --lambda 638 --light 9 --iters 220
-python tools/reels.py moon out/moon.mp4
+build\shero solve out/gates.holo art/gates/00.png@30 art/gates/01.png@40 art/gates/02.png@50 art/gates/03.png@60 art/gates/04.png@70 art/gates/05.png@80*1.2 art/gates/06.png@90*1.5 art/gates/07.png@100*1.8 art/gates/08.png@110*2.2 art/gates/09.png@120*2.6 art/gates/10.png@160*2.5 --n 4096 --wide --lambda 638 --light 3 --iters 400
+build\shero solve out/cathedral.holo art/cathedral/00.png@30 art/cathedral/01.png@40 art/cathedral/02.png@50 art/cathedral/03.png@60 art/cathedral/04.png@70 art/cathedral/05.png@80*1.2 art/cathedral/06.png@90*1.5 art/cathedral/07.png@100*1.8 art/cathedral/08.png@110*2.2 art/cathedral/09.png@120*2.6 art/cathedral/10.png@160*2.5 --n 4096 --wide --lambda 638 --light 3 --iters 400
+build\shero solve out/city.holo art/city/00.png@30 art/city/01.png@40 art/city/02.png@50 art/city/03.png@60 art/city/04.png@70*1.2 art/city/05.png@80*1.5 art/city/06.png@90*2.5 art/city/07.png@100*3 art/city/08.png@110*2 art/city/09.png@120*2 art/city/10.png@150*2 --n 4096 --wide --lambda 638 --light 3 --iters 400
+python tools/reels.py gates out/gates.mp4
 ```
 
-the other names are `forest`, `smoke` and `wave`. `wave` does its own solve with `shero learn`, which writes every step as a frame, so the film starts at random glass.
+the other names are `cathedral`, `city`, `forest`, `moon`, `smoke` and `wave`. `gates` uses the pictures of `moon`. `wave` does its own solve with `shero learn`, which writes every step as a frame, so the film starts at random glass.
 
-a full moon behind the forest did not work. it covers little of its picture, so the solver left it black and still scored 17 db there. in the moon film, 13 phases tore each other's edges and 7 of them 22 mm apart did not.
+`*2.5` after a distance makes that picture count 2.5 times as much. without it the solver left the moon behind the gates black, because the other ten pictures were worth more to it. the last distance matters as well. at 638 nm the mask bends light by 9 degrees at most, so a picture right behind another one can only be lit through it. in the moon film, 13 phases tore each other's edges and 7 of them 22 mm apart did not.
 
 ## printing one
 
