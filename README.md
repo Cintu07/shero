@@ -96,7 +96,7 @@ nvcc 13.3 with msvc also cost me a while. it drops the statement after an unbrac
 ## limits
 
 - pictures interfere with each other. three give 20 to 23 db psnr, and eight poses of a flapping butterfly give 15 to 20 db. you can see speckle and some ghosting around saturn.
-- `--light 20` asks every picture to use 20% of the light, and sparse ones miss it: the name gets 15%. without that limit the solver scored 26 db on the name while sending it 0.2% of the light.
+- `--light 20` asks every picture to use 20% of the light, and sparse ones miss it: the name gets 15%. with the limit off (`--light 0.001`) the name scores 25.4 db and not 22.2, and gets 1.5% of the light.
 - each picture gets its own exposure, both in the viewer and in the films.
 - the model is a flat, perfectly made mask lit by one wavelength. `--levels 8` solves for eight etch depths and loses 2 to 3 db. `shero export` writes the depth map in nanometres for fused silica, but i have not tested it with a fab.
 
