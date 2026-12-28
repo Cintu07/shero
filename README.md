@@ -12,7 +12,15 @@ i wrote about [how it works and what went wrong](https://cintu07.github.io/posts
 
 ![the horse on a screen, as the screen moves through the eleven galloping pictures](docs/gallop.gif)
 
-## try it
+## try it in the browser
+
+[cintu07.github.io/shero](https://cintu07.github.io/shero/) solves your own words and pictures on your own graphics card. it's a smaller version of the solver in webgpu, in `docs/`, and it needs no install. your pictures stay on your device.
+
+the glass is 1024 squares wide there, or 2048 if you pick it. seven pictures at 1024 took 3.2 s on my rtx 5060 laptop, with the page redrawing while it solved. the intel graphics in the same laptop was too slow for that, so the page dropped to 512 by itself and took 18 s. without webgpu it runs on the processor at 256.
+
+`python -m http.server -d docs` runs it locally. the page can save the glass as a file that `shero show` opens, and `tools/check.py` agrees with those files to 5e-7.
+
+## build it
 
 windows, cuda 13, visual studio 2022 build tools.
 

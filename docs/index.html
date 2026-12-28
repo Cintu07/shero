@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shero, a hologram renderer you can try</title>
+<meta name="description" content="put your own words and pictures in one simulated piece of glass, each at its own distance. runs in the browser, on your graphics card.">
+<meta name="theme-color" content="#070404">
+<link rel="canonical" href="https://cintu07.github.io/shero/">
+<meta property="og:title" content="shero, a hologram renderer you can try">
+<meta property="og:description" content="put your own words and pictures in one simulated piece of glass, each at its own distance.">
+<meta property="og:url" content="https://cintu07.github.io/shero/">
+<meta property="og:image" content="https://cintu07.github.io/shero/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070404'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23ff3b24'/%3E%3C/svg%3E">
+<link rel="preload" href="type.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* CMU Typewriter, SIL Open Font License 1.1 */
+@font-face { font-family: type; src: url(type.woff2) format("woff2"); font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+:root { color-scheme: dark; --ink: #e4d9d1; --dim: #a39389; --line: #3b2b27; --red: #ff4a32; }
+body { background: #070404; color: var(--ink); font: 18px/1.5 type, "Courier New", monospace; }
+main { max-width: 1120px; margin: 0 auto; padding: 0 20px 72px; }
+h1, h2 { font: inherit; }
+h1 { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.25; padding: 28px 0 6px; text-wrap: balance; }
+h2 { font-size: 22px; margin: 48px 0 6px; }
+p { max-width: 66ch; color: var(--dim); }
+a { color: var(--ink); text-underline-offset: 3px; }
+a:hover { color: var(--red); }
+#stage { position: relative; margin: 16px auto 0; background: #000; aspect-ratio: 16 / 9; max-height: 70vh; overflow: hidden; }
+canvas#view { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: pan-y; }
+#stage.in canvas#view { cursor: grab; }
+#stage.over::after { content: "drop them here"; position: absolute; inset: 0; display: grid; place-items: center; background: #0009; border: 2px solid var(--red); }
+#dist { display: grid; grid-template-columns: 1fr 5.5em; gap: 14px; align-items: center; padding: 12px 0 2px; }
+#dist output { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track { position: relative; }
+input[type=range] { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 36px; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 28px; background: var(--red); border: 0; border-radius: 2px; }
+input[type=range]::-moz-range-thumb { width: 14px; height: 28px; background: var(--red); border: 0; border-radius: 2px; }
+#ticks i { position: absolute; top: 11px; width: 2px; height: 14px; background: var(--dim); transform: translateX(-1px); pointer-events: none; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button, .button, select, input[type=text] { font: inherit; color: var(--ink); background: #150d0b; border: 1px solid var(--line); border-radius: 3px; padding: 7px 14px; min-height: 44px; }
+button, .button, select { cursor: pointer; text-decoration: none; }
+button:hover, .button:hover, select:hover { border-color: var(--dim); color: var(--ink); }
+button[aria-pressed=true] { border-color: var(--red); color: #ffb3a6; }
+button.go { background: var(--red); border-color: var(--red); color: #1a0502; }
+button.go:hover { background: #ff6a55; color: #1a0502; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#state { min-height: 2.6em; padding: 10px 0 0; color: var(--dim); }
+form { flex: 1 1 340px; display: flex; gap: 10px; }
+input[type=text] { flex: 1; min-width: 0; }
+input::placeholder { color: var(--dim); opacity: 1; }
+#ask { padding-top: 16px; }
+#intro, #state { max-width: none; }
+#list { display: flex; flex-wrap: wrap; gap: 14px; padding: 18px 0 0; list-style: none; }
+#list li { width: 186px; }
+#list button { min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+#list button:hover { color: var(--red); }
+#list .pic { display: block; width: 100%; padding: 0; border: 1px solid var(--line); }
+#list .pic canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+#list .on { border-color: var(--red); }
+#list .under { display: flex; gap: 12px; align-items: center; font-size: 16px; }
+#list .under span { margin-right: auto; white-space: nowrap; }
+.gap { flex: 1; }
+@media (max-width: 640px) { main { padding: 0 14px 56px; } #stage { margin-inline: -14px; } .gap { display: none; } #list li { width: calc(50% - 7px); } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<h1>put your own words and pictures in one piece of glass</h1>
+<p id="intro">each one shows up at its own distance when a laser shines through. it's a simulation, and it runs on your device.</p>
+<div class="row" id="ask">
+  <form id="say"><input id="words" type="text" maxlength="80" placeholder="type a few words" aria-label="words, one picture each" autocomplete="off" enterkeyhint="go"><button class="go">solve</button></form>
+  <button id="choose" type="button">choose pictures</button><input id="files" type="file" accept="image/*" multiple hidden>
+</div>
+
+<div id="stage"><canvas id="view" width="1280" height="720" role="img" aria-label="the light behind the glass"></canvas></div>
+<div id="dist">
+  <div class="track"><div id="ticks" aria-hidden="true"></div><input id="z" type="range" min="0" max="1000" value="0" aria-label="distance from the glass"></div>
+  <output id="mm" for="z"></output>
+</div>
+<div class="row">
+  <button id="play" type="button">pause</button>
+  <button id="flat" type="button" aria-pressed="true">one screen</button>
+  <button id="inside" type="button" aria-pressed="false" disabled>walk inside</button>
+  <span class="gap"></span>
+  <button id="film" type="button" disabled>make a video</button>
+  <a id="saved" class="button" hidden>save the video</a>
+  <button id="link" type="button" hidden>copy link</button>
+</div>
+<p id="state" role="status"></p>
+
+<div id="yours">
+  <ul id="list"></ul>
+  <div class="row" style="padding-top:18px">
+    <span>or try</span>
+    <button type="button" data-set="gates">gates</button><button type="button" data-set="horse">horse</button>
+    <span class="gap"></span>
+    <label for="size">glass</label>
+    <select id="size"></select>
+    <button id="holo" type="button" disabled>download the glass</button>
+  </div>
+</div>
+
+<h2>what you're looking at</h2>
+<p>nobody has cut this glass. the page starts from random glass, works out where the light goes, and nudges every tiny square of it up or down until the pictures are where you asked for them. that's gradient descent, running on your own graphics card. your pictures never leave your device.</p>
+<p style="padding-top:12px">the slider moves a screen away from the glass, and "one screen" shows what lands on it. "walk inside" puts a faint screen at every picture and thin fog between them, over a black mirror floor. the light in it is the solved light, the fog and the floor are staging.</p>
+<p style="padding-top:12px">bright things on black work best. the more pictures you add, the more they ghost into each other.</p>
+<p style="padding-top:12px">the full version is written in cuda and does glass 4096 wide. the <a href="https://github.com/Cintu07/shero">code is on github</a>, and i wrote about <a href="https://cintu07.github.io/posts/shero/">how it works and what went wrong</a>. "download the glass" gives you a file it can open.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
